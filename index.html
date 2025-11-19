@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的设计作品集 | Design Portfolio</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 React 和 ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- 引入 Babel 用于解析 JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- 页面样式微调 -->
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f8fafc;
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* 图片加载时的淡入效果 */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Icon 组件 (使用 SVG)
+        const Icons = {
+            Close: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>,
+            Download: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>,
+            ExternalLink: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>,
+            Github: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 1.19 6.44 1.54a3.37 3.37 0 0 0-.94 2.61v3.87"></path></svg>
+        };
+
+        // --- 配置区域：在这里修改你的数据 ---
+        const CONFIG = {
+            name: "DRH的设计空间",
+            role: "视觉设计师 / UI Designer",
+            description: "专注于简洁、富有冲击力的视觉传达。擅长品牌设计与用户界面构建。",
+            social: {
+                github: "https://github.com/drh233",
+                email: "mailto:drh233@example.com"
+            }
+        };
+
+        // 分页配置
+        const PAGINATION_CONFIG = {
+            itemsPerPage: 9, // 每页显示的作品数量
+            showPagination: true, // 是否显示分页导航
+            maxVisiblePages: 5 // 分页导航中最多显示的页码数量
+        };
+
+        // 瀑布流布局配置
+        const MASONRY_CONFIG = {
+            desktopColumns: 3, // 桌面端列数
+            tabletColumns: 2,  // 平板端列数
+            mobileColumns: 1,  // 移动端列数
+            gap: 16,           // 项目间距（像素）
+            enableResponsive: true // 是否启用响应式布局
+        };
+
+        // 作品数据
+        // 提示：你可以将 images 替换为你自己 GitHub 仓库里的相对路径，例如 "./assets/images/work1.jpg"
+        const portfolioItems = [
+            {
+                id: 1,
+                title: "字体设计——以CD设计展示",
+                category: "平面设计",
+                thumbnail: "./assets/images/thumbnails/cd_design-thumb.jpg",
+                original: "./assets/images/original/cd_design.jpg",
+                description: "音乐专辑封面设计，融合了现代元素与复古风格。字体为自创屋檐体。",
+                // 布局信息 - 控制不规则布局
+                layout: {
+                    aspectRatio: "16/9", // 宽高比，可以是 "4/3", "16/9", "1/1", "2/3" 等
+                    span: 2 // 在网格中占的列数（1或2），用于创建更大的卡片
+                }
+            },
+            {
+                id: 2,
+                title: "儿童医疗游戏设计",
+                category: "平面设计",
+                thumbnail: "./assets/images/thumbnails/zhentan-thumb.jpg",
+                original: "./assets/images/original/zhentan.jpg",
+                description: "感统失调儿童测量方式游戏化，采用简洁的视觉语言传达主题信息。",
+                layout: {
+                    aspectRatio: "2/3", // 竖版图片
+                    span: 1
+                }
+            },
+            {
+                id: 3,
+                title: "周边设计一",
+                category: "平面设计",
+                thumbnail: "./assets/images/thumbnails/zhoubian1-thumb.jpg",
+                original: "./assets/images/original/zhoubian1.jpg",
+                description: "品牌周边产品设计，融合了品牌元素与实用功能。",
+                layout: {
+                    aspectRatio: "4/3", // 横版图片
+                    span: 1
+                }
+            },
+            {
+                id: 4,
+                title: "周边设计二",
+                category: "平面设计",
+                thumbnail: "./assets/images/thumbnails/zhoubian2-thumb.jpg",
+                original: "./assets/images/original/zhoubian2.jpg",
+                description: "品牌周边系列产品设计，保持视觉一致性同时展现多样性。",
+                layout: {
+                    aspectRatio: "4/3", // 横版图片
+                    span: 1
+                }
+            }
+        ];
+
+        const App = () => {
+            const [activeCategory, setActiveCategory] = useState("全部");
+            const [selectedItem, setSelectedItem] = useState(null);
+            const [currentPage, setCurrentPage] = useState(1); // 当前页码
+            
+            // 提取所有分类
+            const categories = ["全部", ...new Set(portfolioItems.map(item => item.category))];
+
+            // 过滤作品
+            const filteredItems = activeCategory === "全部" 
+                ? portfolioItems 
+                : portfolioItems.filter(item => item.category === activeCategory);
+
+            // 分页计算
+            const totalPages = Math.ceil(filteredItems.length / PAGINATION_CONFIG.itemsPerPage);
+            const indexOfLastItem = currentPage * PAGINATION_CONFIG.itemsPerPage;
+            const indexOfFirstItem = indexOfLastItem - PAGINATION_CONFIG.itemsPerPage;
+            const currentItems = filteredItems.slice(indexOfFirstItem, indexOfLastItem);
+
+            // 当分类改变时，重置到第一页
+            useEffect(() => {
+                setCurrentPage(1);
+            }, [activeCategory]);
+
+            // 瀑布流布局组件
+            const MasonryGrid = ({ items }) => {
+                // 根据屏幕宽度计算列数
+                const getColumns = () => {
+                    if (!MASONRY_CONFIG.enableResponsive) return MASONRY_CONFIG.desktopColumns;
+                    
+                    if (typeof window !== 'undefined') {
+                        if (window.innerWidth < 640) return MASONRY_CONFIG.mobileColumns; // 移动端
+                        if (window.innerWidth < 1024) return MASONRY_CONFIG.tabletColumns; // 平板
+                        return MASONRY_CONFIG.desktopColumns; // 桌面端
+                    }
+                    return MASONRY_CONFIG.desktopColumns;
+                };
+
+                const [gridColumns, setGridColumns] = useState(getColumns());
+
+                // 监听窗口大小变化
+                useEffect(() => {
+                    const handleResize = () => {
+                        setGridColumns(getColumns());
+                    };
+
+                    window.addEventListener('resize', handleResize);
+                    return () => window.removeEventListener('resize', handleResize);
+                }, []);
+
+                // 将项目分配到各列
+                const distributeItems = () => {
+                    const cols = Array.from({ length: gridColumns }, () => []);
+                    
+                    items.forEach((item, index) => {
+                        // 找到当前最短的列
+                        let shortestColIndex = 0;
+                        let shortestHeight = Infinity;
+                        
+                        cols.forEach((col, colIndex) => {
+                            const colHeight = col.reduce((sum, colItem) => {
+                                // 计算项目高度（基于宽高比）
+                                const [w, h] = colItem.layout.aspectRatio.split('/').map(Number);
+                                return sum + (200 * h / w); // 假设基础宽度为200px
+                            }, 0);
+                            
+                            if (colHeight < shortestHeight) {
+                                shortestHeight = colHeight;
+                                shortestColIndex = colIndex;
+                            }
+                        });
+                        
+                        cols[shortestColIndex].push(item);
+                    });
+                    
+                    return cols;
+                };
+
+                const columnsData = distributeItems();
+
+                return (
+                    <div className="flex" style={{ gap: `${MASONRY_CONFIG.gap}px` }}>
+                        {columnsData.map((column, colIndex) => (
+                            <div key={colIndex} className="flex-1 flex flex-col" style={{ gap: `${MASONRY_CONFIG.gap}px` }}>
+                                {column.map(item => (
+                                    <div 
+                                        key={item.id} 
+                                        className="group cursor-pointer fade-in bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 border border-slate-100"
+                                        onClick={() => openModal(item)}
+                                    >
+                                        <div className="overflow-hidden bg-slate-100 relative">
+                                            <img 
+                                                src={item.thumbnail} 
+                                                alt={item.title}
+                                                className="object-cover w-full transform group-hover:scale-105 transition-transform duration-500"
+                                                style={{ 
+                                                    aspectRatio: item.layout.aspectRatio,
+                                                    width: item.layout.span > 1 && gridColumns > 1 ? '200%' : '100%'
+                                                }}
+                                                loading="lazy"
+                                            />
+                                            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300"></div>
+                                        </div>
+                                        <div className="p-5">
+                                            <div className="text-xs font-bold text-indigo-600 mb-2 uppercase tracking-wider">{item.category}</div>
+                                            <h3 className="text-lg font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">{item.title}</h3>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        ))}
+                    </div>
+                );
+            };
+
+            // 打开详情模态框
+            const openModal = (item) => {
+                setSelectedItem(item);
+                document.body.style.overflow = 'hidden'; // 禁止背景滚动
+            };
+
+            // 关闭详情模态框
+            const closeModal = () => {
+                setSelectedItem(null);
+                document.body.style.overflow = 'auto';
+            };
+
+            return (
+                <div className="min-h-screen flex flex-col">
+                    
+                    {/* 头部 Header */}
+                    <header className="bg-white shadow-sm sticky top-0 z-20">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex justify-between items-center">
+                            <div>
+                                <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{CONFIG.name}</h1>
+                                <p className="text-sm text-slate-500 mt-1">{CONFIG.role}</p>
+                            </div>
+                            <div className="flex gap-4">
+                                <a href={CONFIG.social.github} target="_blank" className="text-slate-400 hover:text-slate-800 transition-colors">
+                                    <Icons.Github />
+                                </a>
+                                <a href={CONFIG.social.email} className="text-slate-400 hover:text-slate-800 transition-colors">
+                                    <Icons.ExternalLink />
+                                </a>
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* 主要内容区 */}
+                    <main className="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full">
+                        
+                        {/* 个人简介 */}
+                        <section className="mb-12 max-w-2xl">
+                            <p className="text-lg text-slate-600 leading-relaxed">
+                                {CONFIG.description}
+                            </p>
+                        </section>
+
+                        {/* 分类导航 */}
+                        <nav className="mb-10 overflow-x-auto hide-scrollbar pb-2">
+                            <div className="flex space-x-2">
+                                {categories.map(cat => (
+                                    <button
+                                        key={cat}
+                                        onClick={() => setActiveCategory(cat)}
+                                        className={`px-5 py-2 rounded-full text-sm font-medium transition-all duration-200 whitespace-nowrap ${
+                                            activeCategory === cat
+                                                ? "bg-slate-900 text-white shadow-md"
+                                                : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
+                                        }`}
+                                    >
+                                        {cat}
+                                    </button>
+                                ))}
+                            </div>
+                        </nav>
+
+                        {/* 作品网格 (瀑布流布局) */}
+                        <MasonryGrid items={currentItems} />
+                        
+                        {filteredItems.length === 0 && (
+                            <div className="text-center py-20 text-slate-400">
+                                该分类下暂无作品
+                            </div>
+                        )}
+
+                        {/* 分页导航 */}
+                        {PAGINATION_CONFIG.showPagination && totalPages > 1 && (
+                            <div className="mt-12 flex justify-center">
+                                <nav className="flex items-center space-x-1">
+                                    {/* 上一页按钮 */}
+                                    <button
+                                        onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                                        disabled={currentPage === 1}
+                                        className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                                            currentPage === 1
+                                                ? "text-slate-300 cursor-not-allowed"
+                                                : "text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                                        }`}
+                                    >
+                                        上一页
+                                    </button>
+
+                                    {/* 页码按钮 */}
+                                    {(() => {
+                                        const pages = [];
+                                        const maxVisible = PAGINATION_CONFIG.maxVisiblePages;
+                                        let startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
+                                        let endPage = Math.min(totalPages, startPage + maxVisible - 1);
+
+                                        // 调整起始页，确保显示足够的页码
+                                        if (endPage - startPage + 1 < maxVisible) {
+                                            startPage = Math.max(1, endPage - maxVisible + 1);
+                                        }
+
+                                        // 添加第一页和省略号
+                                        if (startPage > 1) {
+                                            pages.push(
+                                                <button
+                                                    key={1}
+                                                    onClick={() => setCurrentPage(1)}
+                                                    className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                                                        currentPage === 1
+                                                            ? "bg-slate-900 text-white"
+                                                            : "text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                                                    }`}
+                                                >
+                                                    1
+                                                </button>
+                                            );
+                                            if (startPage > 2) {
+                                                pages.push(
+                                                    <span key="start-ellipsis" className="px-2 text-slate-400">
+                                                        ...
+                                                    </span>
+                                                );
+                                            }
+                                        }
+
+                                        // 添加中间页码
+                                        for (let i = startPage; i <= endPage; i++) {
+                                            pages.push(
+                                                <button
+                                                    key={i}
+                                                    onClick={() => setCurrentPage(i)}
+                                                    className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                                                        currentPage === i
+                                                            ? "bg-slate-900 text-white"
+                                                            : "text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                                                    }`}
+                                                >
+                                                    {i}
+                                                </button>
+                                            );
+                                        }
+
+                                        // 添加省略号和最后一页
+                                        if (endPage < totalPages) {
+                                            if (endPage < totalPages - 1) {
+                                                pages.push(
+                                                    <span key="end-ellipsis" className="px-2 text-slate-400">
+                                                        ...
+                                                    </span>
+                                                );
+                                            }
+                                            pages.push(
+                                                <button
+                                                    key={totalPages}
+                                                    onClick={() => setCurrentPage(totalPages)}
+                                                    className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                                                        currentPage === totalPages
+                                                            ? "bg-slate-900 text-white"
+                                                            : "text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                                                    }`}
+                                                >
+                                                    {totalPages}
+                                                </button>
+                                            );
+                                        }
+
+                                        return pages;
+                                    })()}
+
+                                    {/* 下一页按钮 */}
+                                    <button
+                                        onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                                        disabled={currentPage === totalPages}
+                                        className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                                            currentPage === totalPages
+                                                ? "text-slate-300 cursor-not-allowed"
+                                                : "text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                                        }`}
+                                    >
+                                        下一页
+                                    </button>
+                                </nav>
+                            </div>
+                        )}
+                    </main>
+
+                    {/* 页脚 */}
+                    <footer className="bg-white border-t border-slate-200 py-8 mt-auto">
+                        <div className="max-w-7xl mx-auto px-4 text-center text-slate-500 text-sm">
+                            &copy; {new Date().getFullYear()} {CONFIG.name}. All rights reserved.
+                        </div>
+                    </footer>
+
+                    {/* 灯箱模态框 (Lightbox Modal) */}
+                    {selectedItem && (
+                        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+                            <div 
+                                className="absolute inset-0 bg-black/90 backdrop-blur-sm transition-opacity"
+                                onClick={closeModal}
+                            ></div>
+                            
+                            <div className="relative bg-white rounded-lg overflow-hidden shadow-2xl max-w-5xl w-full max-h-[90vh] flex flex-col fade-in">
+                                {/* 顶部工具栏 */}
+                                <div className="flex justify-between items-center p-4 border-b border-slate-100 bg-white z-10">
+                                    <div>
+                                        <h3 className="text-lg font-bold text-slate-900">{selectedItem.title}</h3>
+                                        <span className="text-sm text-slate-500">{selectedItem.category}</span>
+                                    </div>
+                                    <button 
+                                        onClick={closeModal}
+                                        className="p-2 rounded-full hover:bg-slate-100 text-slate-500 hover:text-slate-900 transition-colors"
+                                    >
+                                        <Icons.Close />
+                                    </button>
+                                </div>
+
+                                {/* 图片区域 - 支持滚动 */}
+                                <div className="overflow-auto flex-1 bg-slate-50 flex items-center justify-center p-2 sm:p-8">
+                                    <img 
+                                        src={selectedItem.original} 
+                                        alt={selectedItem.title} 
+                                        className="max-w-full h-auto shadow-lg rounded-sm"
+                                    />
+                                </div>
+
+                                {/* 底部描述 */}
+                                <div className="p-6 bg-white border-t border-slate-100 shrink-0">
+                                    <p className="text-slate-700 leading-relaxed">{selectedItem.description}</p>
+                                    <div className="mt-4 flex justify-end">
+                                        <a 
+                                            href={selectedItem.original} 
+                                            download 
+                                            target="_blank"
+                                            className="inline-flex items-center gap-2 text-sm font-medium text-indigo-600 hover:text-indigo-800"
+                                        >
+                                            <Icons.Download /> 查看原图
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
